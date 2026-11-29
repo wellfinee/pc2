@@ -1,5 +1,6 @@
 import { CPP_INPUT_LIMIT, CPP_SOURCE_LIMIT } from './config.js';
 import { createWebPreview, renderWebPreview } from './web-preview.js';
+import { renderPracticeExamples } from './practice-examples.js';
 
 const cppStarter = '#include <iostream>\n\nint main() {\n    \n    return 0;\n}\n';
 const webStarter = '<!doctype html>\n<html lang="ru">\n<head>\n    <meta charset="utf-8">\n    <title>Моя страница</title>\n    <style>\n\n    </style>\n</head>\n<body>\n\n</body>\n</html>\n';
@@ -90,6 +91,7 @@ export function createCodingWorkspace({ canInteract, onSave, onFinish }) {
       item.textContent = instruction;
       return item;
     }));
+    $('coding-examples').replaceChildren(...renderPracticeExamples(task.examples));
     for (const button of tabs.children) {
       const active = button.dataset.task === id;
       button.setAttribute('aria-pressed', String(active));
@@ -181,6 +183,7 @@ export function createCodingWorkspace({ canInteract, onSave, onFinish }) {
       $('coding-filename').textContent = config.filename;
       fallback.setAttribute('aria-label', config.label);
       $('coding-console').hidden = web;
+      $('coding-input-help').hidden = web;
       $('coding-python-help').hidden = language !== 'python';
       $('coding-preview').hidden = !web;
       start.textContent = web ? 'Обновить предпросмотр' : 'Запустить';

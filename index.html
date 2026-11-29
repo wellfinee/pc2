@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18265e">
   <title>Контрольная работа</title>
-  <link rel="stylesheet" href="./css/style.css">
-  <script type="module" src="./js/app.js?v=2"></script>
+  <link rel="stylesheet" href="./css/style.css?v=2">
+  <script type="module" src="./js/app.js?v=3"></script>
 </head>
 <body>
   <header class="site-header">
@@ -96,6 +96,7 @@
         <div class="practice-instructions">
           <h2 id="coding-task-name"></h2>
           <ol id="coding-instructions"></ol>
+          <div id="coding-examples"></div>
         </div>
         <div class="coding-work">
           <div class="coding-editor-head">
@@ -104,11 +105,12 @@
           </div>
           <div id="coding-editor" data-coding-edit hidden></div>
           <textarea id="coding-fallback" data-coding-edit spellcheck="false" autocapitalize="none" autocomplete="off" aria-label="Код C++"></textarea>
-          <p id="coding-python-help" class="muted coding-python-help" hidden>Введите данные для input() по строкам до запуска. Учебные файлы доступны в пределах одного запуска.</p>
+          <p id="coding-input-help" class="muted coding-input-help" hidden>Перенесите пример из блока «Что ввести» в поле «Входные данные» и нажмите «Запустить».</p>
+          <p id="coding-python-help" class="muted coding-input-help" hidden>Файлы, которые создаёт программа, доступны до конца её запуска.</p>
           <div id="coding-console" class="coding-console">
             <div class="field">
               <label for="coding-input">Входные данные</label>
-              <textarea id="coding-input" data-coding-edit spellcheck="false" autocapitalize="none" autocomplete="off"></textarea>
+              <textarea id="coding-input" data-coding-edit spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="coding-input-help"></textarea>
             </div>
             <div class="field">
               <span id="coding-output-label">Вывод и ошибки</span>

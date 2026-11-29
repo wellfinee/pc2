@@ -1,6 +1,6 @@
-import { cppPractice } from './cpp-practice.js';
-import { biPractice } from './bi-practice.js';
-import { advancedPythonPractice, basicPythonPractice } from './python-practice.js';
+import { cppPractice } from './cpp-practice.js?v=2';
+import { biPractice } from './bi-practice.js?v=2';
+import { advancedPythonPractice, basicPythonPractice } from './python-practice.js?v=2';
 
 const PRACTICE_TOPIC = 'Круговорот воды в природе';
 

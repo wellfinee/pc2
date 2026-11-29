@@ -3,9 +3,10 @@ import { groups, previousGroups } from './questions.js';
 import { createAttempt, currentQuestion, isUnfinished, recordAnswer, recordViolation } from './attempt.js';
 import { AttemptStorage, ATTEMPT_KEY } from './storage.js';
 import { calculateResult, grade } from './grading.js';
-import { getPracticePlan, scorePractice } from './practice.js';
+import { getPracticePlan, scorePractice } from './practice.js?v=2';
+import { renderPracticeExamples } from './practice-examples.js';
 import { saveResultDocument } from './result-export.js';
-import { createCodingWorkspace } from './coding-workspace.js';
+import { createCodingWorkspace } from './coding-workspace.js?v=2';
 import { createWebPreview, renderWebPreview } from './web-preview.js';
 import { checkProtectedMode, enterFullscreen, leaveFullscreen, monitorExam } from './security.js';
 import { Siren } from './audio.js';
@@ -387,7 +388,7 @@ function renderPracticeInstructions(plan) {
     card.className = 'practice-instructions';
     const instructions = element('ol');
     instructions.append(...assignment.instructions.map(text => element('li', text)));
-    card.append(element('h3', assignment.name), instructions);
+    card.append(element('h3', assignment.name), instructions, ...renderPracticeExamples(assignment.examples));
     return card;
   }));
 }

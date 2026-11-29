@@ -273,6 +273,13 @@ legend { margin-bottom: 1rem; padding: 0; font-size: clamp(1.3rem, 3.6vw, 1.85re
 .practice-facts summary { width: fit-content; color: #243d97; font-weight: 650; cursor: pointer; }
 .practice-instructions h3 { margin: 0; font-size: 1.05rem; }
 .practice-instructions li + li { margin-top: .45rem; }
+.practice-example { margin: .95rem 0 0; padding-top: .7rem; border-top: 1px solid var(--border); }
+.practice-example figcaption { font-weight: 650; margin-bottom: .4rem; }
+.practice-example dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: 0; }
+.practice-example dt { color: var(--muted); font-size: .86rem; }
+.practice-example dd { margin: .25rem 0 0; }
+.practice-example pre { margin: 0; padding: .45rem; overflow: auto; border-radius: .4rem; background: #fff; color: var(--navy); font: .9rem/1.4 Consolas, "Courier New", monospace; }
+.practice-example p { margin: .4rem 0 0; font-size: .88rem; }
 .practice-help { margin-bottom: 1rem; }
 .checklist { display: grid; gap: .35rem; margin: 0; }
 .checklist legend { margin: 0; padding: 0 .3rem; font-size: 1.12rem; }
@@ -291,7 +298,7 @@ legend { margin-bottom: 1rem; padding: 0; font-size: clamp(1.3rem, 3.6vw, 1.85re
 .coding-work > .actions { margin-top: .8rem; }
 .coding-editor-head { display: flex; gap: .5rem; justify-content: space-between; margin-bottom: .5rem; font-weight: 650; }
 .coding-editor-head .muted { font-size: .86rem; font-weight: 400; }
-.coding-python-help { margin-top: .65rem; font-size: .875rem; }
+.coding-input-help { margin-top: .65rem; font-size: .875rem; }
 .coding-console { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: .8rem; margin: .9rem 0; }
 #coding-output-label { font-weight: 650; }
 #coding-editor, .coding-panel textarea, #coding-output, .submitted-code pre {
