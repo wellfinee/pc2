@@ -1,11 +1,12 @@
 import { BLOCK_POINTS, MAX_VIOLATIONS, TEST_POINTS, isStudentPassword, isTeacherPassword } from './config.js?v=2';
 import { groups, previousGroups } from './questions.js';
-import { createAttempt, currentQuestion, isUnfinished, recordAnswer, recordViolation } from './attempt.js';
+import { createAttempt, currentQuestion, isUnfinished, recordAnswer, recordViolation } from './attempt.js?v=2';
 import { AttemptStorage, ATTEMPT_KEY } from './storage.js';
 import { calculateResult, grade } from './grading.js';
-import { getPracticePlan, scorePractice } from './practice.js?v=2';
+import { getPracticePlan, scorePractice } from './practice.js?v=3';
 import { renderPracticeExamples } from './practice-examples.js';
-import { saveResultDocument } from './result-export.js';
+import { answerLabels, markLabel, reviewPractice, reviewTests } from './result-review.js';
+import { saveResultDocument } from './result-export.js?v=2';
 import { createCodingWorkspace } from './coding-workspace.js?v=2';
 import { createWebPreview, renderWebPreview } from './web-preview.js';
 import { checkProtectedMode, enterFullscreen, leaveFullscreen, monitorExam } from './security.js';
@@ -374,8 +375,7 @@ function practicePlan() {
   return getPracticePlan(group?.practiceProgram);
 }
 
-function renderPracticeInstructions(plan) {
-  const assignments = plan?.assignments ?? [];
+function renderPracticeInstructions(plan, assignments) {
   byId('practical-assignment').hidden = assignments.length === 0;
   byId('practical-topic').textContent = plan?.topic ?? '';
   byId('practical-hint').textContent = plan?.hint ?? '';
@@ -389,7 +389,69 @@ function renderPracticeInstructions(plan) {
     const instructions = element('ol');
     instructions.append(...assignment.instructions.map(text => element('li', text)));
     card.append(element('h3', assignment.name), instructions, ...renderPracticeExamples(assignment.examples));
+    if (assignment.source !== undefined) {
+      const submission = element('details');
+      submission.className = 'submitted-code';
+      submission.append(element('summary', 'Ответ ученика'), element(assignment.source ? 'pre' : 'p',
+        assignment.source || 'Ответ отсутствует.'));
+      card.append(submission);
+    }
+    if (assignment.marks.length) {
+      const marks = element('details');
+      marks.className = 'result-review';
+      const list = element('ul');
+      list.className = 'review-choices';
+      list.append(...assignment.marks.map(mark => {
+        const row = element('li');
+        row.append(element('span', mark.text), element('strong', markLabel(mark)));
+        return row;
+      }));
+      marks.append(element('summary', 'Отметки преподавателя'), list);
+      card.append(marks);
+    } else if (assignment.note) {
+      const note = element('p', assignment.note);
+      note.className = 'muted review-note';
+      card.append(note);
+    }
     return card;
+  }));
+}
+
+function renderTestReview(tests) {
+  byId('theory-review').hidden = !tests.length;
+  byId('test-reviews').replaceChildren(...tests.map(test => {
+    const section = element('details');
+    const questions = element('ol');
+    questions.className = 'review-questions';
+    questions.append(...test.questions.map(question => {
+      const item = element('li');
+      item.append(element('p', question.text));
+      if (question.code) {
+        const code = element('pre', question.code);
+        code.className = 'question-code';
+        item.append(code);
+      }
+      if (question.note) {
+        const note = element('p', question.note);
+        note.className = 'muted review-note';
+        item.append(note);
+      }
+      if (question.options.length) {
+        const options = element('ul');
+        options.className = 'review-choices';
+        options.append(...question.options.map(option => {
+          const choice = element('li');
+          choice.append(element(question.codeOptions ? 'code' : 'span', option.label));
+          const labels = answerLabels(option);
+          if (labels) choice.append(element('strong', labels));
+          return choice;
+        }));
+        item.append(options);
+      }
+      return item;
+    }));
+    section.append(element('summary', test.title), questions);
+    return section;
   }));
 }
 
@@ -420,7 +482,8 @@ function renderResult() {
     : completed ? '' : attempt.reason);
   details('result-details', resultRows(result));
   const plan = completed ? practicePlan() : null;
-  renderPracticeInstructions(plan);
+  renderPracticeInstructions(plan, plan ? reviewPractice(attempt, plan) : []);
+  renderTestReview(reviewTests(attempt, questionGroups));
   const practiceRequired = Boolean(plan?.assignments.length);
   const practiceGraded = completed && attempt.practice.length > 0;
   byId('practice-summary').hidden = !practiceGraded;
@@ -429,7 +492,7 @@ function renderResult() {
   byId('practice-status').hidden = !practiceRequired || practiceGraded;
   const finalGradeAvailable = disqualified || (completed && (!practiceRequired || practiceGraded));
   byId('grade-box').hidden = !finalGradeAvailable;
-  byId('save-result').hidden = !finalGradeAvailable;
+  byId('save-result').hidden = !finalGradeAvailable && attempt.status !== 'cancelled';
   setMessage('save-result-status');
   byId('final-grade').textContent = result.finalGrade;
   byId('practice-open').hidden = !practiceRequired;
@@ -471,12 +534,10 @@ byId('save-result').addEventListener('click', async event => {
   const report = {
     rows: resultRows(result),
     practice: current.practice.map(task => [task.name, practiceGradeText(task.points)]),
-    submissions: current.status === 'completed' ? (current.coding?.files ?? []).map(file => ({
-      name: current.practice.find(task => task.id === file.id)?.name ?? file.id,
-      source: file.source,
-    })) : [],
-    disqualified: current.status === 'disqualified',
-    finalGrade: result.finalGrade,
+    tests: reviewTests(current, questionGroups),
+    assignments: current.status === 'completed' ? reviewPractice(current, practicePlan()) : [],
+    reason: current.status === 'completed' ? '' : current.reason || 'Контрольная работа аннулирована.',
+    finalGrade: byId('grade-box').hidden ? null : result.finalGrade,
   };
   button.disabled = true;
   setMessage('save-result-status');

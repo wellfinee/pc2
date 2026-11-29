@@ -266,6 +266,18 @@ legend { margin-bottom: 1rem; padding: 0; font-size: clamp(1.3rem, 3.6vw, 1.85re
 .details dt { font-weight: 650; }
 .details dd { margin: 0; overflow-wrap: anywhere; }
 .result-details { padding: 1.1rem 0; border-block: 1px solid var(--border); }
+.result-review { margin-top: .8rem; }
+.theory-review { margin-top: 1.45rem; }
+.theory-review h2 { margin-bottom: .65rem; }
+#test-reviews > details { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .65rem; }
+.result-review summary { color: #243d97; font-weight: 650; cursor: pointer; }
+.review-questions { margin: .75rem 0 0; padding-left: 1.4rem; }
+.review-questions > li + li { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+.review-questions > li > p:first-child { font-weight: 650; }
+.review-questions pre, .review-note { margin: .45rem 0; }
+.review-choices { display: grid; gap: .35rem; list-style: none; padding: 0; margin: .55rem 0 0; }
+.review-choices li { background: #f0f3fd; border-radius: .4rem; padding: .35rem .55rem; overflow-wrap: anywhere; }
+.review-choices li strong { display: block; color: #243d97; font-size: .86rem; }
 .grade { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.4rem; padding: .85rem 1rem; border-radius: .65rem; background: #ecf0ff; font-weight: 650; }
 .grade strong { color: #233da1; font-size: 2rem; line-height: 1; }
 .practical-assignment { display: grid; gap: .85rem; margin: 1.45rem 0; }

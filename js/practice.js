@@ -100,13 +100,15 @@ export function getPracticePlan(program) {
 }
 
 export function scorePractice(assignments, marked) {
-  return assignments.map(({ id, name, criteria }) => {
+  return assignments.map(assignment => {
+    const { id, name, criteria } = assignment;
     const matches = criteria.filter(criterion => marked[id]?.includes(criterion.id));
     return {
       id,
       name,
       checked: matches.map(criterion => criterion.id),
       points: matches.reduce((sum, criterion) => sum + criterion.points, 0),
+      assignment,
     };
   });
 }

@@ -42,15 +42,18 @@ export function isUnfinished(attempt) {
   return attempt?.status === 'active' || attempt?.status === 'locked';
 }
 
-export function currentQuestion(attempt, groups) {
-  const savedTest = attempt.tests[attempt.testIndex];
-  const savedQuestion = savedTest?.questions[attempt.questionIndex];
-  const group = groups.find(item => item.id === attempt.groupId);
-  const test = group?.tests.find(item => item.id === savedTest?.id);
+export function restoreQuestion(savedQuestion, test) {
   const question = test?.questions.find(item => item.id === savedQuestion?.id);
   if (!question) return null;
   const options = savedQuestion.optionIds.map(id => question.options.find(option => option.id === id));
   return options.every(Boolean) ? { ...question, options } : null;
+}
+
+export function currentQuestion(attempt, groups) {
+  const savedTest = attempt.tests[attempt.testIndex];
+  const group = groups.find(item => item.id === attempt.groupId);
+  const test = group?.tests.find(item => item.id === savedTest?.id);
+  return restoreQuestion(savedTest?.questions[attempt.questionIndex], test);
 }
 
 export function recordAnswer(attempt, question, optionId) {
@@ -67,7 +70,7 @@ export function recordAnswer(attempt, question, optionId) {
     tests,
     testIndex,
     questionIndex: testFinished ? 0 : attempt.questionIndex + 1,
-    answers: [...attempt.answers, { testId: test.id, questionId: question.id, optionId, points }],
+    answers: [...attempt.answers, { testId: test.id, questionId: question.id, optionId, points, question }],
   };
   if (testIndex === tests.length) updated.status = 'completed';
   return updated;

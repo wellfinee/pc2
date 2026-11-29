@@ -1,3 +1,5 @@
+import { answerLabels, markLabel } from './result-review.js';
+
 const WORD_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 function resultFilename({ firstName, lastName, groupName }) {
@@ -10,7 +12,7 @@ function resultFilename({ firstName, lastName, groupName }) {
   return (name ? (reserved.test(name) ? '_' + name : name) : 'Результат контрольной') + '.docx';
 }
 
-async function createDocument({ rows, practice, submissions, disqualified, finalGrade }) {
+async function createDocument({ rows, practice, tests, assignments, reason, finalGrade }) {
   const { Document, HeadingLevel, Packer, Paragraph, Tab, TextRun } = await import('../vendor/docx.js');
   const text = value => String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\p{Cs}\ufffe\uffff]/gu, '');
   const styled = (value, heading) => new Paragraph({ text: value, heading });
@@ -18,27 +20,57 @@ async function createDocument({ rows, practice, submissions, disqualified, final
     new TextRun({ text: text(label), bold: true }),
     new TextRun(' — ' + text(value)),
   ] });
+  const codeLines = (source, keepNext = false) => text(source).split(/\r\n|\r|\n/u).map(line => {
+    const children = line.split('\t').flatMap((part, index) => index ? [new Tab(), part] : [part]);
+    return new Paragraph({ style: 'AnswerCode', keepNext, children: [new TextRun({ children })] });
+  });
+  const sectionHeading = title => new Paragraph({ text: title, heading: HeadingLevel.HEADING_1, pageBreakBefore: true });
 
   const content = [styled('Результат контрольной работы', HeadingLevel.TITLE)];
-  if (disqualified) content.push(new Paragraph('Контрольная работа аннулирована.'));
+  if (reason) content.push(new Paragraph(text(reason)));
   content.push(...rows.map(row));
   if (practice.length) {
     content.push(styled('Оценки за практику', HeadingLevel.HEADING_1), ...practice.map(row));
   }
-  content.push(styled('Итоговая оценка ' + finalGrade, HeadingLevel.HEADING_1));
-  if (submissions.length) {
-    content.push(new Paragraph({
-      text: 'Ответы на практические задания', heading: HeadingLevel.HEADING_1, pageBreakBefore: true,
-    }));
-    for (const { name, source } of submissions) {
-      content.push(styled(text(name), HeadingLevel.HEADING_2));
-      if (!source) {
-        content.push(new Paragraph('Ответ отсутствует.'));
-        continue;
+  if (finalGrade !== null) content.push(styled('Итоговая оценка ' + finalGrade, HeadingLevel.HEADING_1));
+  if (tests.length) {
+    content.push(sectionHeading('Разбор тестов'));
+    for (const test of tests) {
+      content.push(styled(text(test.title), HeadingLevel.HEADING_2));
+      for (const question of test.questions) {
+        content.push(new Paragraph({
+          spacing: { before: 160, after: 50 }, keepNext: Boolean(question.code || question.note || question.options.length),
+          children: [new TextRun({ text: question.number + '. ' + text(question.text), bold: true })],
+        }));
+        if (question.code) content.push(...codeLines(question.code, Boolean(question.note || question.options.length)));
+        if (question.note) content.push(new Paragraph({ text: text(question.note), keepNext: question.options.length > 0 }));
+        for (const [index, option] of question.options.entries()) {
+          const labels = answerLabels(option);
+          const children = [new TextRun({ text: text(option.label), font: question.codeOptions ? 'Consolas' : 'Arial' })];
+          if (labels) children.push(new TextRun({ text: ' — ' + labels, bold: true }));
+          content.push(new Paragraph({ spacing: { after: 30 }, keepNext: index < question.options.length - 1, children }));
+        }
       }
-      for (const line of text(source).split(/\r\n|\r|\n/u)) {
-        const children = line.split('\t').flatMap((part, index) => index ? [new Tab(), part] : [part]);
-        content.push(new Paragraph({ style: 'AnswerCode', children: [new TextRun({ children })] }));
+    }
+  }
+  if (assignments.length) {
+    content.push(sectionHeading('Практические задания'));
+    for (const { name, instructions, examples, marks, note, source } of assignments) {
+      content.push(styled(text(name), HeadingLevel.HEADING_2));
+      content.push(...instructions.map((line, index) => new Paragraph((index + 1) + '. ' + text(line))));
+      for (const [index, example] of (examples ?? []).entries()) {
+        content.push(styled('Пример ' + (index + 1), HeadingLevel.HEADING_3),
+          new Paragraph('Что ввести'), ...codeLines(example.input),
+          new Paragraph('Что должно получиться'), ...codeLines(example.output));
+        if (example.note) content.push(new Paragraph(text(example.note)));
+      }
+      if (marks.length) {
+        content.push(styled('Отметки преподавателя', HeadingLevel.HEADING_3));
+        content.push(...marks.map(mark => row([markLabel(mark), mark.text])));
+      } else if (note) content.push(new Paragraph(note));
+      if (source !== undefined) {
+        content.push(styled('Ответ ученика', HeadingLevel.HEADING_3),
+          ...(source ? codeLines(source) : [new Paragraph('Ответ отсутствует.')]));
       }
     }
   }
@@ -51,6 +83,7 @@ async function createDocument({ rows, practice, submissions, disqualified, final
         title: { run: { font: 'Arial', size: 42, bold: true, color: '000000' }, paragraph: { spacing: { after: 320 } } },
         heading1: { run: { font: 'Arial', size: 27, bold: true, color: '000000' }, paragraph: { spacing: { before: 220, after: 120 } } },
         heading2: { run: { font: 'Arial', size: 23, bold: true, color: '000000' }, paragraph: { spacing: { before: 220, after: 120 } } },
+        heading3: { run: { font: 'Arial', size: 22, bold: true, color: '000000' }, paragraph: { spacing: { before: 180, after: 80 } } },
       },
       paragraphStyles: [{
         id: 'AnswerCode', name: 'Код ответа', basedOn: 'Normal',
